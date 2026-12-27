@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Tablero Ouija — La Cabaña Temporal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, serif;
+      background: radial-gradient(circle at top, #1f1629, #09070c 72%);
+      color: #ede3d2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+    }
+    .card {
+      background: rgba(20, 15, 28, 0.94);
+      border: 1px solid #4e3b5e;
+      border-radius: 12px;
+      padding: 16px;
+      width: 100%;
+      max-width: 900px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+      margin-bottom: 14px;
+    }
+    h1, h2 { margin: 0 0 8px; letter-spacing: 0.6px; color: #d8c29d; }
+    .hidden { display: none !important; }
+    input, button {
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid #6b537e;
+      font-family: inherit;
+      font-size: 1rem;
+    }
+    input {
+      background: #120d17;
+      color: #f3eadb;
+      flex: 1;
+      min-width: 0;
+    }
+    button {
+      background: #4e3068;
+      color: #f5ebd8;
+      cursor: pointer;
+    }
+    button.share-btn {
+      background: #28694a;
+      border-color: #49a878;
+    }
+    button.secret-btn {
+      background: #3d2a4d;
+      border-color: #8a6aa8;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .meters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 10px 0 4px;
+    }
+    .meter-pill {
+      background: #1a1221;
+      border: 1px solid #4f3a63;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+    }
+    .turn-banner {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #23192e;
+      border: 1px solid #755891;
+      font-size: 0.92rem;
+    }
+    .turn-banner.my-turn {
+      background: #282012;
+      border-color: #d4af68;
+      color: #ffe29a;
+    }
+
+    .suggestions-panel {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #16101d;
+      border: 1px solid #4a355e;
+    }
+    .suggestion-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 6px;
+      background: #21172c;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .clue-card {
+      background: #17101f;
+      border: 1px solid #3c2c4a;
+      border-left: 4px solid #a981d4;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 10px 0;
+    }
+    .clue-card.private-card {
+      border-left-color: #d4af68;
+    }
+    .clue-card summary {
+      cursor: pointer;
+      font-weight: bold;
+      color: #e9d7b5;
+      list-style: none;
+    }
+    .clue-location {
+      display: block;
+      font-size: 0.82rem;
+      color: #b49bc9;
+      margin-top: 2px;
+      font-style: italic;
+    }
+    .clue-thumb {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #59436b;
+      margin-top: 10px;
+      display: block;
+    }
+    .finder-tag {
+      display: inline-block;
+      margin-top: 6px;
+      margin-right: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #2c2038;
+      border: 1px solid #8a6aa8;
+      color: #f3d289;
+      font-size: 0.78rem;
+    }
+    .private-tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #302410;
+      border: 1px solid #d4af68;
+      color: #ffe29a;
+      font-size: 0.78rem;
+    }
+    .clue-desc { margin: 8px 0; line-height: 1.48; font-size: 0.94rem; }
+    .hidden-mechanic {
+      background: #2b1a14;
+      border: 1px solid #b87333;
+      border-radius: 6px;
+      padding: 9px;
+      margin: 8px 0;
+      font-size: 0.9rem;
+      color: #ffdcb3;
+    }
+    .suggested-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .q-chip {
+      background: #2a1e38;
+      border: 1px solid #6b4e8f;
+      color: #f0e6d2;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-align: left;
+    }
+    .hint-note { font-size: 0.82rem; color: #c8b8d6; margin-top: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #2f223d;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .locked { color: #ff8a8a; }
+    .unlocked { color: #9effb8; }
+
+    .fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 4, 10, 0.95);
+      backdrop-filter: blur(5px);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      animation: fadeIn 0.35s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(1.02); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .overlay-box {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #21162b, #110c17);
+      border: 2px solid #b8965d;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(212, 165, 90, 0.28);
+    }
+    .overlay-box.compact {
+      max-width: 460px;
+      border-color: #a981d4;
+    }
+    .overlay-kicker {
+      font-size: 0.82rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #f3cc7a;
+      margin-bottom: 6px;
+    }
+    .overlay-title { font-size: 1.45rem; color: #fff1cf; margin: 0 0 6px; }
+    .overlay-loc { font-size: 0.88rem; color: #c0a8d4; font-style: italic; margin-bottom: 10px; }
+    .overlay-finder {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #2f203d;
+      border: 1px solid #d4af68;
+      color: #ffe29a;
+      font-size: 0.88rem;
+    }
+    .overlay-desc {
+      text-align: left;
+      line-height: 1.55;
+      font-size: 0.98rem;
+      background: rgba(0,0,0,0.45);
+      padding: 12px;
+      border-radius: 8px;
+      border-left: 3px solid #a981d4;
+    }
+
+    #clueOverlay {
+      background: #000;
+      padding: 0;
+      overflow: hidden;
+    }
+    #clueBgImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 1;
+      transform: scale(1.08);
+      transition: transform 4.5s ease-out, filter 1.2s ease, opacity 1.2s ease;
+    }
+    #clueOverlay.show-text #clueBgImg {
+      transform: scale(1);
+      filter: brightness(0.32) blur(2px);
+    }
+    #clueOverlay .cine-scrim {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(0,0,0,0.12) 40%, rgba(0,0,0,0.82) 100%);
+      pointer-events: none;
+    }
+    #clueTextPanel {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 720px);
+      max-height: 90vh;
+      overflow-y: auto;
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+      transition: opacity 0.85s ease, transform 0.85s ease;
+      background: linear-gradient(180deg, rgba(24, 15, 34, 0.9), rgba(11, 8, 16, 0.94));
+    }
+    #clueOverlay.show-text #clueTextPanel {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    #vnOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: #000;
+      overflow: hidden;
+    }
+    #vnBgLayer, #vnCharLayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    #vnCharLayer {
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+    #vnCharLayer.visible {
+      opacity: 1;
+    }
+    #vnCharLayer.instant {
+      transition: none !important;
+      opacity: 1;
+    }
+    #vnDialogBox {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      width: min(94vw, 900px);
+      background: rgba(14, 9, 20, 0.88);
+      border: 2px solid #b8965d;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.8);
+      z-index: 3;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    #vnDialogBox.visible {
+      opacity: 1;
+    }
+    #vnSpeakerName {
+      display: inline-block;
+      color: #ffe29a;
+      font-weight: bold;
+      font-size: 1.05rem;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    #vnDialogText {
+      font-size: 1.08rem;
+      line-height: 1.5;
+      color: #f3eadb;
+      min-height: 1.5em;
+    }
+
+    .cine-wrap {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .board {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(180deg, #3b2618, #24160d);
+      border: 4px solid #8a6441;
+      border-radius: 16px;
+      padding: 24px 10px;
+      text-align: center;
+      overflow: hidden;
+      user-select: none;
+      box-shadow: 0 0 45px rgba(255, 196, 102, 0.2);
+    }
+    .special-row {
+      display: flex;
+      justify-content: space-between;
+      max-width: 420px;
+      margin: 0 auto 18px;
+      padding: 0 12px;
+      font-size: 1.65rem;
+      font-weight: bold;
+      letter-spacing: 3px;
+    }
+    .letters-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 4px 12px;
+      margin-bottom: 14px;
+      font-size: 1.45rem;
+      font-weight: bold;
+    }
+    .glyph {
+      padding: 3px 5px;
+      border-radius: 6px;
+      transition: text-shadow 0.2s, color 0.2s;
+    }
+    .glyph.active {
+      color: #fff6c2;
+      text-shadow: 0 0 12px #ffcf66, 0 0 24px #ff9900;
+    }
+    #planchette {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 3px solid #f0d7a7;
+      background: radial-gradient(circle, rgba(255,240,190,0.14) 38%, rgba(160,115,65,0.72) 100%);
+      box-shadow: 0 0 18px rgba(255,215,130,0.6);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: left 0.52s ease-in-out, top 0.52s ease-in-out;
+      left: 50%;
+      top: 50%;
+    }
+    #cineOutput {
+      min-height: 40px;
+      width: 100%;
+      text-align: center;
+      font-size: 1.55rem;
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: #ffe29a;
+      text-shadow: 0 0 14px rgba(255, 210, 100, 0.5);
+      word-break: break-word;
+    }
+    #cineStatus {
+      font-size: 0.88rem;
+      letter-spacing: 1px;
+      color: #c9b5d9;
+    }
+    #lastAnswerBanner {
+      text-align: center;
+      font-size: 1.1rem;
+      color: #ffe29a;
+      letter-spacing: 2px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      .card { padding: 13px; }
+      .board { padding: 18px 6px; }
+      .special-row { font-size: 1.25rem; margin-bottom: 14px; }
+      .letters-row { font-size: 0.96rem; gap: 2px 3px; margin-bottom: 10px; }
+      .glyph { padding: 3px 3px; }
+      #planchette { width: 30px; height: 30px; border-width: 2px; }
+      #cineOutput { font-size: 1.25rem; letter-spacing: 2px; }
+      .overlay-title { font-size: 1.2rem; }
+      .row.mobile-stack { flex-direction: column; align-items: stretch; }
+      .row.mobile-stack button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="roleSelectCard" class="card" style="max-width:440px; margin-top: 12vh; text-align:center;">
+    <h1>La Cabaña Temporal</h1>
+    <p style="opacity:0.85; margin-bottom:18px;">Selecciona cómo deseas ingresar a la sesión.</p>
+    <div class="row mobile-stack" style="flex-direction:column;">
+      <button id="goPlayerBtn" class="share-btn" style="width:100%;">Ingresar como Jugador</button>
+      <button id="goHostBtn" class="secret-btn" style="width:100%;">Ingresar como Host</button>
+    </div>
+
+    <div id="hostLoginForm" class="hidden" style="margin-top:16px; text-align:left;">
+      <div class="row mobile-stack">
+        <input id="indexHostPass" type="password" placeholder="Contraseña del Host..." />
+        <button id="indexHostEnterBtn">Entrar</button>
+      </div>
+      <p id="indexHostError" style="color:#ff8a8a; font-size:0.88rem; margin:8px 0 0;"></p>
+    </div>
+  </div>
+
+  <div id="joinCard" class="card hidden" style="max-width:440px; margin-top: 12vh;">
+    <h1>La Cabaña Temporal</h1>
+    <p>Ingresa el nombre de tu personaje para entrar (máximo 5 jugadores).</p>
+    <div class="row mobile-stack">
+      <input id="playerName" placeholder="Nombre del personaje..." maxlength="20" />
+      <button id="joinBtn">Entrar</button>
+    </div>
+    <p id="joinError" style="color:#ff8a8a; margin-bottom:0;"></p>
+  </div>
+
+  <div id="gameArea" class="hidden" style="width:100%; max-width:900px;">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h2 style="margin:0;">Sesión Ouija <span id="statusBadge" class="badge locked">BLOQUEADA</span></h2>
+        <span id="playerCount" style="font-size:0.9rem;">0 / 5</span>
+      </div>
+      <div class="meters">
+        <div class="meter-pill">Éxitos de canalización: <strong id="successMeter">0 / 4</strong></div>
+        <div class="meter-pill">Rondas (Reloj de arena): <strong id="roundMeter">0 / 6</strong></div>
+      </div>
+      <div id="turnBanner" class="turn-banner hidden"></div>
+      <div id="lastAnswerBanner"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="questionCardTitle" style="font-size:1.15rem;">Preguntar al tablero</h2>
+      <div class="row mobile-stack">
+        <input id="questionInput" placeholder="Espera a que el anfitrión desbloquee la ouija..." disabled />
+        <button id="askBtn" disabled>Preguntar</button>
+      </div>
+      <div id="suggestionsPanel" class="suggestions-panel hidden">
+        <div class="hint-note" style="margin-top:0;">Preguntas sugeridas por tus compañeros:</div>
+        <div id="suggestionsList"></div>
+      </div>
+      <div id="questionsLog" style="margin-top:10px; font-size:0.88rem; opacity:0.85;"></div>
+    </div>
+
+    <div class="card">
+      <strong>Objetos y textos descubiertos en la cabaña:</strong>
+      <p class="hint-note" style="margin-bottom:8px;">
+        Basar tu pregunta en una pista descubierta otorga <strong>Ventaja</strong> en la tirada de canalización.
+      </p>
+      <div id="cluesList"><p style="opacity:0.65;">Aún no han descubierto objetos en la sala de estar...</p></div>
+    </div>
+  </div>
+
+  <div id="checkOverlay" class="fullscreen-overlay hidden">
+    <div class="overlay-box compact">
+      <div id="checkKicker" class="overlay-kicker">Tirada de Investigación</div>
+      <h2 id="checkTitle" class="overlay-title">Investigas a tu alrededor...</h2>
+      <p id="checkSub" style="font-size:0.95rem; margin:10px 0 14px; color:#d8c9e6;">
+        Lanza tu dado de <strong>Investigación</strong> e ingresa tu resultado total (CD <strong id="checkDc">12</strong>).
+      </p>
+      <div class="row mobile-stack">
+        <input id="rollInput" type="number" inputmode="numeric" placeholder="Ej: 15" />
+        <button id="submitRollBtn">Enviar tirada</button>
+      </div>
+      <p id="checkError" style="color:#ff8a8a; font-size:0.85rem; margin:8px 0 0;"></p>
+    </div>
+  </div>
+
+  <div id="failOverlay" class="fullscreen-overlay hidden">
+    <div class="overlay-box compact" style="border-color:#7d333b;">
+      <div class="overlay-kicker" style="color:#ff9aa2;">Sin hallazgos</div>
+      <p id="failDesc" style="font-size:1.02rem; line-height:1.55; font-style:italic; color:#ede0e2; margin:12px 0;"></p>
+      <p id="failStats" style="font-size:0.82rem; color:#bfa4a8; margin:0 0 14px;"></p>
+      <button id="closeFailBtn" style="width:100%;">Continuar</button>
+    </div>
+  </div>
+
+  <div id="clueOverlay" class="fullscreen-overlay hidden">
+    <img id="clueBgImg" alt="Objeto encontrado" />
+    <div class="cine-scrim"></div>
+    <div id="clueTextPanel" class="overlay-box">
+      <div id="clueOverlayKicker" class="overlay-kicker">¡Has encontrado algo!</div>
+      <h2 id="clueOverlayTitle" class="overlay-title"></h2>
+      <div id="clueOverlayLoc" class="overlay-loc"></div>
+      <div id="clueOverlayFinder" class="overlay-finder hidden"></div>
+      <div id="clueOverlayDesc" class="overlay-desc"></div>
+      <div id="clueOverlayHidden" class="hidden-mechanic hidden" style="text-align:left; margin-top:12px;"></div>
+      <div id="sharePromptArea" class="hidden" style="margin-top:16px;">
+        <p style="margin:0 0 10px; color:#f3cc7a; font-size:0.95rem;">¿Deseas revelar este hallazgo al resto del grupo?</p>
+        <div class="row mobile-stack" style="justify-content:center;">
+          <button id="shareClueBtn" class="share-btn" style="flex:1;">Revelar al resto</button>
+          <button id="keepSecretBtn" class="secret-btn" style="flex:1;">Guardar en secreto</button>
+        </div>
+      </div>
+      <button id="closeClueOverlayBtn" style="margin-top:16px; width:100%;">Entendido</button>
+    </div>
+  </div>
+
+  <div id="vnOverlay" class="hidden">
+    <img id="vnBgLayer" alt="Cabaña" />
+    <img id="vnCharLayer" alt="Personaje" />
+    <div id="vnDialogBox">
+      <div id="vnSpeakerName"></div>
+      <div id="vnDialogText"></div>
+    </div>
+  </div>
+
+  <div id="ouijaCinematic" class="fullscreen-overlay hidden">
+    <div class="cine-wrap">
+      <div id="cineStatus">Los espíritus están moviendo la planchette...</div>
+      <div class="board" id="board">
+        <div id="planchette"></div>
+        <div class="special-row">
+          <span class="glyph" data-key="SI">SI</span>
+          <span class="glyph" data-key="NO">NO</span>
+        </div>
+        <div class="letters-row" id="row1"></div>
+        <div class="letters-row" id="row2"></div>
+        <div class="letters-row" id="rowNums"></div>
+        <div style="margin-top:10px;">
+          <span class="glyph" data-key="ADIOS" style="font-size:1.3rem; letter-spacing:3px;">ADIOS</span>
+        </div>
+      </div>
+      <div id="cineOutput"></div>
+      <button id="closeCineBtn" disabled style="min-width:190px;">Observando...</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let ouijaUnlocked = false;
+    let spellingInProgress = false;
+    let activeCheckId = null;
+    let clueRevealTimer = null;
+    let pendingSharePayload = null;
+    let isMyTurnMode = true;
+    let currentSuggestions = [];
+
+    const buildRow = (elId, chars) => {
+      const container = document.getElementById(elId);
+      chars.forEach(c => {
+        const span = document.createElement('span');
+        span.className = 'glyph';
+        span.dataset.key = c;
+        span.textContent = c;
+        container.appendChild(span);
+      });
+    };
+    buildRow('row1', 'ABCDEFGHIJKLM'.split(''));
+    buildRow('row2', 'NOPQRSTUVWXYZ'.split(''));
+    buildRow('rowNums', '1234567890'.split(''));
+
+    const roleSelectCard = document.getElementById('roleSelectCard');
+    const goPlayerBtn = document.getElementById('goPlayerBtn');
+    const goHostBtn = document.getElementById('goHostBtn');
+    const hostLoginForm = document.getElementById('hostLoginForm');
+    const indexHostPass = document.getElementById('indexHostPass');
+    const indexHostEnterBtn = document.getElementById('indexHostEnterBtn');
+    const indexHostError = document.getElementById('indexHostError');
+
+    const joinCard = document.getElementById('joinCard');
+    const gameArea = document.getElementById('gameArea');
+    const joinBtn = document.getElementById('joinBtn');
+    const playerNameInput = document.getElementById('playerName');
+    const joinError = document.getElementById('joinError');
+    const statusBadge = document.getElementById('statusBadge');
+    const turnBanner = document.getElementById('turnBanner');
+    const questionCardTitle = document.getElementById('questionCardTitle');
+    const questionInput = document.getElementById('questionInput');
+    const askBtn = document.getElementById('askBtn');
+    const suggestionsPanel = document.getElementById('suggestionsPanel');
+    const suggestionsList = document.getElementById('suggestionsList');
+
+    const checkOverlay = document.getElementById('checkOverlay');
+    const rollInput = document.getElementById('rollInput');
+    const submitRollBtn = document.getElementById('submitRollBtn');
+    const checkError = document.getElementById('checkError');
+    const failOverlay = document.getElementById('failOverlay');
+    const closeFailBtn = document.getElementById('closeFailBtn');
+
+    const clueOverlay = document.getElementById('clueOverlay');
+    const clueBgImg = document.getElementById('clueBgImg');
+    const sharePromptArea = document.getElementById('sharePromptArea');
+    const shareClueBtn = document.getElementById('shareClueBtn');
+    const keepSecretBtn = document.getElementById('keepSecretBtn');
+    const closeClueOverlayBtn = document.getElementById('closeClueOverlayBtn');
+
+    const vnOverlay = document.getElementById('vnOverlay');
+    const vnBgLayer = document.getElementById('vnBgLayer');
+    const vnCharLayer = document.getElementById('vnCharLayer');
+    const vnDialogBox = document.getElementById('vnDialogBox');
+    const vnSpeakerName = document.getElementById('vnSpeakerName');
+    const vnDialogText = document.getElementById('vnDialogText');
+    let vnEnterTimer = null;
+
+    const ouijaCinematic = document.getElementById('ouijaCinematic');
+    const cineStatus = document.getElementById('cineStatus');
+    const cineOutput = document.getElementById('cineOutput');
+    const closeCineBtn = document.getElementById('closeCineBtn');
+    const planchette = document.getElementById('planchette');
+    const board = document.getElementById('board');
+    const lastAnswerBanner = document.getElementById('lastAnswerBanner');
+
+    socket.on('vnCatalog', (catalog) => {
+      if (catalog.bgUrl) {
+        const bgPre = new Image();
+        bgPre.src = catalog.bgUrl;
+      }
+      Object.values(catalog.characters).forEach(char => {
+        char.expressions.forEach(expr => {
+          const img = new Image();
+          img.src = expr.url;
+        });
+      });
+    });
+
+    socket.on('vnState', (st) => {
+      if (gameArea.classList.contains('hidden')) return;
+      if (vnEnterTimer) {
+        clearTimeout(vnEnterTimer);
+        vnEnterTimer = null;
+      }
+
+      if (!st.active) {
+        vnOverlay.classList.add('hidden');
+        vnCharLayer.classList.remove('visible', 'instant');
+        vnDialogBox.classList.remove('visible');
+        return;
+      }
+
+      if (st.bgUrl && vnBgLayer.getAttribute('src') !== st.bgUrl) {
+        vnBgLayer.src = st.bgUrl;
+      }
+
+      if (st.mode === 'bg') {
+        vnOverlay.classList.remove('hidden');
+        vnCharLayer.classList.remove('visible', 'instant');
+        vnDialogBox.classList.remove('visible');
+        return;
+      }
+
+      if (st.isInstant && !vnOverlay.classList.contains('hidden')) {
+        vnCharLayer.classList.add('instant');
+        vnCharLayer.src = st.imageUrl;
+        vnSpeakerName.textContent = st.speaker || '';
+        vnDialogText.textContent = st.text || '';
+        if (st.speaker || st.text) {
+          vnDialogBox.classList.add('visible');
+        } else {
+          vnDialogBox.classList.remove('visible');
+        }
+        return;
+      }
+
+      vnOverlay.classList.remove('hidden');
+      vnCharLayer.classList.remove('visible', 'instant');
+      vnDialogBox.classList.remove('visible');
+      vnCharLayer.src = st.imageUrl;
+      vnSpeakerName.textContent = st.speaker || '';
+      vnDialogText.textContent = st.text || '';
+
+      vnEnterTimer = setTimeout(() => {
+        vnCharLayer.classList.add('visible');
+        if (st.speaker || st.text) {
+          vnDialogBox.classList.add('visible');
+        }
+      }, 850);
+    });
+
+    goPlayerBtn.addEventListener('click', () => {
+      roleSelectCard.classList.add('hidden');
+      joinCard.classList.remove('hidden');
+      playerNameInput.focus();
+    });
+
+    goHostBtn.addEventListener('click', () => {
+      hostLoginForm.classList.toggle('hidden');
+      if (!hostLoginForm.classList.contains('hidden')) indexHostPass.focus();
+    });
+
+    indexHostEnterBtn.addEventListener('click', tryHostLoginFromIndex);
+    indexHostPass.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryHostLoginFromIndex();
+    });
+
+    function tryHostLoginFromIndex() {
+      const pass = indexHostPass.value;
+      if (!pass) {
+        indexHostError.textContent = 'Ingresa la contraseña.';
+        return;
+      }
+      socket.emit('verifyHostPassword', pass, (res) => {
+        if (!res || !res.ok) {
+          indexHostError.textContent = 'Contraseña incorrecta.';
+          return;
+        }
+        sessionStorage.setItem('ouija_host_pass', pass);
+        window.location.href = '/host';
+      });
+    }
+
+    joinBtn.addEventListener('click', () => {
+      socket.emit('joinPlayer', playerNameInput.value, (res) => {
+        if (!res.ok) {
+          joinError.textContent = res.error;
+          return;
+        }
+        joinCard.classList.add('hidden');
+        gameArea.classList.remove('hidden');
+      });
+    });
+
+    socket.on('kicked', (msg) => {
+      alert(msg);
+      location.reload();
+    });
+
+    socket.on('stateUpdate', (state) => {
+      ouijaUnlocked = state.ouijaUnlocked;
+      currentSuggestions = state.questionSuggestions || [];
+      document.getElementById('playerCount').textContent = `${state.players.length} / 5`;
+      document.getElementById('successMeter').textContent = `${state.successes} / ${state.maxSuccesses}`;
+      document.getElementById('roundMeter').textContent = `${state.roundsUsed} / ${state.maxRounds}`;
+
+      const hasAssignedTurn = Boolean(state.activeTurnPlayerId);
+      isMyTurnMode = !hasAssignedTurn || state.activeTurnPlayerId === state.myId;
+
+      if (hasAssignedTurn) {
+        turnBanner.classList.remove('hidden');
+        if (isMyTurnMode) {
+          turnBanner.classList.add('my-turn');
+          turnBanner.innerHTML = '<strong>Es tu turno.</strong> Tienes prioridad para hacer la pregunta a la Ouija (puedes escribirla, usar una pista o elegir una sugerencia).';
+        } else {
+          turnBanner.classList.remove('my-turn');
+          turnBanner.innerHTML = `Turno de pregunta de <strong>${escapeHtml(state.activeTurnPlayerName || '')}</strong>. Puedes sugerirle una pregunta.`;
+        }
+      } else {
+        turnBanner.classList.add('hidden');
+        turnBanner.classList.remove('my-turn');
+      }
+
+      if (ouijaUnlocked) {
+        statusBadge.textContent = 'DESBLOQUEADA';
+        statusBadge.className = 'badge unlocked';
+        questionInput.disabled = false;
+        askBtn.disabled = false;
+        if (isMyTurnMode) {
+          questionCardTitle.textContent = 'Preguntar al tablero';
+          askBtn.textContent = 'Preguntar';
+          questionInput.placeholder = 'Escribe tu pregunta o toca una pista...';
+        } else {
+          questionCardTitle.textContent = `Sugerir pregunta a ${state.activeTurnPlayerName || 'quien tiene el turno'}`;
+          askBtn.textContent = 'Sugerir';
+          questionInput.placeholder = 'Escribe una sugerencia para el turno actual...';
+        }
+      } else {
+        statusBadge.textContent = 'BLOQUEADA';
+        statusBadge.className = 'badge locked';
+        questionInput.disabled = true;
+        askBtn.disabled = true;
+        questionCardTitle.textContent = 'Preguntar al tablero';
+        askBtn.textContent = 'Preguntar';
+        questionInput.placeholder = 'Espera a que el anfitrión desbloquee la ouija...';
+      }
+
+      if (currentSuggestions.length > 0 && ouijaUnlocked) {
+        suggestionsPanel.classList.remove('hidden');
+        suggestionsList.innerHTML = currentSuggestions.map(s => `
+          <div class="suggestion-item">
+            <div>
+              <div style="font-size:0.93rem;">"${escapeHtml(s.text)}"</div>
+              <div class="hint-note" style="margin-top:2px;">Sugerida por: <strong>${escapeHtml(s.playerName)}</strong></div>
+            </div>
+            ${isMyTurnMode ? `<button type="button" class="share-btn" style="padding:6px 10px; font-size:0.84rem;" onclick="useTeamSuggestion(${s.id})">Usar</button>` : ''}
+          </div>
+        `).join('');
+      } else {
+        suggestionsPanel.classList.add('hidden');
+        suggestionsList.innerHTML = '';
+      }
+
+      const cluesList = document.getElementById('cluesList');
+      if (state.revealedClues.length === 0) {
+        cluesList.innerHTML = '<p style="opacity:0.65;">Aún no han descubierto objetos en la sala de estar...</p>';
+      } else {
+        cluesList.innerHTML = state.revealedClues.map(c => {
+          const isPrivate = !c.shared;
+          const finderHtml = c.foundBy
+            ? `<span class="finder-tag">Encontrada por: ${escapeHtml(c.foundBy)}</span>`
+            : '';
+          const privateTagHtml = isPrivate
+            ? `<span class="private-tag">Privada (solo tú la ves)</span>`
+            : '';
+          const shareBtnHtml = isPrivate && c.isOwner
+            ? `<div style="margin-top:8px;"><button type="button" class="share-btn" style="padding:7px 12px; font-size:0.86rem;" onclick="shareExistingClue(${c.id}, false)">Revelar al resto</button></div>`
+            : '';
+          const imgHtml = c.image
+            ? `<img class="clue-thumb" src="${escapeAttr(c.image)}" alt="${escapeAttr(c.title)}" onerror="this.style.display='none'" />`
+            : '';
+          const hiddenFinder = c.hiddenMechanic && c.hiddenMechanic.foundBy
+            ? ` <em>(Descifrado por ${escapeHtml(c.hiddenMechanic.foundBy)})</em>`
+            : '';
+          const hiddenShareBtn = c.hiddenMechanic && !c.hiddenMechanic.shared && c.hiddenMechanic.isOwner
+            ? `<div style="margin-top:8px;"><button type="button" class="share-btn" style="padding:6px 10px; font-size:0.82rem;" onclick="shareExistingClue(${c.id}, true)">Revelar hallazgo oculto al resto</button></div>`
+            : '';
+          const hiddenHtml = c.hiddenMechanic
+            ? `<div class="hidden-mechanic"><strong>${escapeHtml(c.hiddenMechanic.title)}:</strong>${hiddenFinder} ${escapeHtml(c.hiddenMechanic.text)}${hiddenShareBtn}</div>`
+            : '';
+          const questionsHtml = (c.suggestedQuestions || []).length
+            ? `<div class="hint-note">${isMyTurnMode ? 'Referencias de la pista (toca para usar):' : 'Referencias de la pista (toca para sugerir):'}</div>
+               <div class="suggested-list">
+                 ${c.suggestedQuestions.map(q =>
+                   `<button type="button" class="q-chip" onclick="useSuggested(${escapeAttr(JSON.stringify(q))})">${escapeHtml(q)}</button>`
+                 ).join('')}
+               </div>`
+            : '';
+          return `
+            <details class="clue-card ${isPrivate ? 'private-card' : ''}" open>
+              <summary>
+                ${escapeHtml(c.title)}
+                <span class="clue-location">${escapeHtml(c.location)}</span>
+                ${finderHtml}${privateTagHtml}
+              </summary>
+              ${imgHtml}
+              <p class="clue-desc">${escapeHtml(c.description)}</p>
+              ${shareBtnHtml}
+              ${hiddenHtml}
+              ${questionsHtml}
+            </details>
+          `;
+        }).join('');
+      }
+
+      const logBox = document.getElementById('questionsLog');
+      logBox.innerHTML = state.questionsLog.slice().reverse()
+        .map(q => {
+          const via = q.suggestedBy ? ` <em>(sugerida por ${escapeHtml(q.suggestedBy)})</em>` : '';
+          return `<div><em>[${q.time}] ${escapeHtml(q.playerName)}${via}:</em> ${escapeHtml(q.text)}</div>`;
+        })
+        .join('');
+    });
+
+    socket.on('clueCheckPrompt', ({ checkId, isHiddenMechanic, dc }) => {
+      if (gameArea.classList.contains('hidden')) return;
+      activeCheckId = checkId;
+      document.getElementById('checkKicker').textContent = 'Tirada de Investigación';
+      document.getElementById('checkTitle').textContent = isHiddenMechanic
+        ? 'Examinas con detenimiento...'
+        : 'Investigas a tu alrededor...';
+      document.getElementById('checkDc').textContent = dc;
+      rollInput.value = '';
+      checkError.textContent = '';
+      checkOverlay.classList.remove('hidden');
+      rollInput.focus();
+    });
+
+    socket.on('clueCheckCancelled', () => {
+      activeCheckId = null;
+      checkOverlay.classList.add('hidden');
+    });
+
+    submitRollBtn.addEventListener('click', sendRoll);
+    rollInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendRoll();
+    });
+
+    function sendRoll() {
+      if (!activeCheckId) return;
+      const val = Number(rollInput.value);
+      if (rollInput.value === '' || !Number.isFinite(val)) {
+        checkError.textContent = 'Ingresa un número válido.';
+        return;
+      }
+      socket.emit('submitClueRoll', { checkId: activeCheckId, roll: val });
+      activeCheckId = null;
+      checkOverlay.classList.add('hidden');
+    }
+
+    socket.on('clueCheckFailed', ({ message, roll, dc }) => {
+      document.getElementById('failDesc').textContent = message;
+      document.getElementById('failStats').textContent = `(Resultado: ${roll} vs CD ${dc})`;
+      failOverlay.classList.remove('hidden');
+    });
+
+    closeFailBtn.addEventListener('click', () => {
+      failOverlay.classList.add('hidden');
+    });
+
+    socket.on('clueRevealedAlert', ({ isHiddenMechanic, clue, foundBy, roll, dc, askToShare }) => {
+      if (gameArea.classList.contains('hidden')) return;
+      if (clueRevealTimer) clearTimeout(clueRevealTimer);
+
+      document.getElementById('clueOverlayKicker').textContent =
+        isHiddenMechanic ? '¡Hallazgo Oculto Descifrado!' : '¡Has encontrado algo!';
+      document.getElementById('clueOverlayTitle').textContent = clue.title;
+      document.getElementById('clueOverlayLoc').textContent = clue.location;
+
+      const finderBox = document.getElementById('clueOverlayFinder');
+      if (foundBy) {
+        const rollText = roll !== null && dc !== null ? ` (Tirada: ${roll} vs CD ${dc})` : '';
+        finderBox.textContent = `Encontrada por: ${foundBy}${rollText}`;
+        finderBox.classList.remove('hidden');
+      } else {
+        finderBox.classList.add('hidden');
+      }
+
+      document.getElementById('clueOverlayDesc').textContent = clue.description;
+
+      const hiddenBox = document.getElementById('clueOverlayHidden');
+      if (clue.hiddenMechanic) {
+        hiddenBox.innerHTML = `<strong>${escapeHtml(clue.hiddenMechanic.title)}:</strong> ${escapeHtml(clue.hiddenMechanic.text)}`;
+        hiddenBox.classList.remove('hidden');
+      } else {
+        hiddenBox.classList.add('hidden');
+      }
+
+      if (askToShare) {
+        pendingSharePayload = { clueId: clue.id, isHiddenMechanic: Boolean(isHiddenMechanic) };
+        sharePromptArea.classList.remove('hidden');
+        closeClueOverlayBtn.classList.add('hidden');
+      } else {
+        pendingSharePayload = null;
+        sharePromptArea.classList.add('hidden');
+        closeClueOverlayBtn.classList.remove('hidden');
+      }
+
+      clueOverlay.classList.remove('show-text');
+      clueOverlay.classList.remove('hidden');
+
+      if (clue.image) {
+        clueBgImg.style.display = 'block';
+        clueBgImg.onerror = () => {
+          clueBgImg.style.display = 'none';
+          clueOverlay.classList.add('show-text');
+        };
+        clueBgImg.src = `${clue.image}?t=${Date.now()}`;
+        clueRevealTimer = setTimeout(() => {
+          clueOverlay.classList.add('show-text');
+        }, 3500);
+      } else {
+        clueBgImg.style.display = 'none';
+        clueOverlay.classList.add('show-text');
+      }
+    });
+
+    shareClueBtn.addEventListener('click', () => {
+      if (pendingSharePayload) {
+        socket.emit('shareClue', pendingSharePayload);
+        pendingSharePayload = null;
+      }
+      closeClueModal();
+    });
+
+    keepSecretBtn.addEventListener('click', () => {
+      pendingSharePayload = null;
+      closeClueModal();
+    });
+
+    closeClueOverlayBtn.addEventListener('click', closeClueModal);
+
+    function closeClueModal() {
+      if (clueRevealTimer) clearTimeout(clueRevealTimer);
+      clueOverlay.classList.add('hidden');
+      clueOverlay.classList.remove('show-text');
+    }
+
+    window.shareExistingClue = (clueId, isHiddenMechanic) => {
+      socket.emit('shareClue', { clueId, isHiddenMechanic });
+    };
+
+    window.useTeamSuggestion = (suggestionId) => {
+      if (!ouijaUnlocked || !isMyTurnMode) return;
+      const s = currentSuggestions.find(item => item.id === suggestionId);
+      if (!s) return;
+      socket.emit('askQuestion', { text: s.text, suggestedBy: s.playerName });
+    };
+
+    let spellingQueue = Promise.resolve();
+    socket.on('ouijaSpell', ({ answer, isQuick }) => {
+      if (gameArea.classList.contains('hidden')) return;
+      spellingQueue = spellingQueue.then(async () => {
+        spellingInProgress = true;
+        closeClueModal();
+        ouijaCinematic.classList.remove('hidden');
+        cineOutput.textContent = '';
+        cineStatus.textContent = 'Los espíritus están moviendo la planchette...';
+        closeCineBtn.disabled = true;
+        closeCineBtn.textContent = 'Observando...';
+
+        planchette.style.left = '50%';
+        planchette.style.top = '50%';
+        await sleep(350);
+
+        if (isQuick) {
+          await moveToGlyph(answer);
+          cineOutput.textContent = answer;
+          await sleep(1100);
+        } else {
+          for (const ch of answer) {
+            if (ch === ' ') {
+              cineOutput.textContent += ' ';
+              await sleep(420);
+              continue;
+            }
+            await moveToGlyph(ch);
+            cineOutput.textContent += ch;
+            await sleep(260);
+          }
+        }
+
+        lastAnswerBanner.textContent = `Última respuesta: ${answer}`;
+        cineStatus.textContent = 'El tablero se ha detenido.';
+        closeCineBtn.disabled = false;
+        closeCineBtn.textContent = 'Continuar';
+        spellingInProgress = false;
+      });
+    });
+
+    closeCineBtn.addEventListener('click', () => {
+      if (spellingInProgress) return;
+      ouijaCinematic.classList.add('hidden');
+    });
+
+    async function moveToGlyph(key) {
+      document.querySelectorAll('.glyph.active').forEach(el => el.classList.remove('active'));
+      const target = document.querySelector(`.glyph[data-key="${key}"]`);
+      if (!target) return;
+
+      const boardRect = board.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      planchette.style.left = `${targetRect.left - boardRect.left + targetRect.width / 2}px`;
+      planchette.style.top = `${targetRect.top - boardRect.top + targetRect.height / 2}px`;
+      await sleep(560);
+      target.classList.add('active');
+      await sleep(420);
+    }
+
+    window.useSuggested = (questionText) => {
+      if (!ouijaUnlocked) return;
+      questionInput.value = questionText;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      questionInput.focus();
+    };
+
+    askBtn.addEventListener('click', sendQuestion);
+    questionInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendQuestion();
+    });
+
+    function sendQuestion() {
+      const q = questionInput.value.trim();
+      if (!q) return;
+      if (isMyTurnMode) {
+        socket.emit('askQuestion', { text: q });
+      } else {
+        socket.emit('suggestQuestion', q);
+      }
+      questionInput.value = '';
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+    function escapeAttr(str) { return escapeHtml(str); }
+  </script>
+</body>
+</html>

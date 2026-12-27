@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel HOST — La Cabaña Temporal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #11131a;
+      color: #e8ecf4;
+      padding: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .full-span { grid-column: 1 / -1; }
+    .card {
+      background: #191d28;
+      border: 1px solid #2c3345;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h1 { text-align: center; margin: 0 0 14px; color: #c7a6ff; font-size: 1.5rem; }
+    h2 { margin: 0 0 10px; font-size: 1.08rem; color: #9fc5ff; }
+    input, textarea, select, button {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #3c465e;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    input, textarea, select { background: #10131b; color: #fff; min-width: 0; }
+    input, textarea { flex: 1; }
+    button { background: #3b4b75; color: #fff; cursor: pointer; }
+    button.danger { background: #7a2d36; }
+    button.success { background: #26694a; }
+    button.purple { background: #643c9c; }
+    button.amber { background: #9c6521; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px;
+      background: #121620;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .item.active-turn {
+      border: 1px solid #d4a64a;
+      background: #1f1b13;
+    }
+    .clues-grid, .table-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 10px;
+    }
+    .clue-host-card, .table-btn-card {
+      background: #121620;
+      border: 1px solid #272e40;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clue-host-card.revealed { border-color: #2f8a5e; }
+    .clue-host-card.private { border-color: #c28e2b; }
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #1f2433;
+      border: 1px solid #3e4a69;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    .log-box {
+      max-height: 220px;
+      overflow-y: auto;
+      background: #10131b;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .small { font-size: 0.8rem; opacity: 0.78; }
+    .dc-input { width: 68px; flex: none; text-align: center; }
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      margin-left: 6px;
+      background: #2f2a1d;
+      border: 1px solid #d4a64a;
+      color: #ffe29a;
+    }
+  </style>
+</head>
+<body>
+  <div id="hostAuthGate" style="max-width:420px; margin:16vh auto;" class="card">
+    <h2>Acceso de Anfitrión</h2>
+    <p class="small">Ingresa la contraseña del Host para desbloquear el panel.</p>
+    <div class="row">
+      <input id="hostPassInput" type="password" placeholder="Contraseña..." />
+      <button id="hostPassBtn" class="purple">Entrar</button>
+    </div>
+    <p id="hostPassError" class="small" style="color:#ff8a8a; margin:0;"></p>
+  </div>
+
+  <div id="hostPanel" style="display:none;">
+    <h1>Panel de Anfitrión — La Cabaña Temporal</h1>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Jugadores (<span id="pCount">0</span> / 5)</h2>
+        <div class="row">
+          <button class="danger" onclick="setTurn('')" style="width:100%;">Quitar turno / Modo libre</button>
+        </div>
+        <div id="playersList"></div>
+        <hr style="border-color:#2c3345; margin:12px 0;">
+        <h2>Progreso del Ritual</h2>
+        <div class="item">
+          <span>Éxitos: <strong id="hSuccess">0 / 4</strong></span>
+          <div class="row" style="margin:0;">
+            <button onclick="adj('successes', -1)">-</button>
+            <button class="success" onclick="adj('successes', 1)">+</button>
+          </div>
+        </div>
+        <div class="item">
+          <span>Rondas: <strong id="hRounds">0 / 6</strong></span>
+          <div class="row" style="margin:0;">
+            <button onclick="adj('roundsUsed', -1)">-</button>
+            <button class="amber" onclick="adj('roundsUsed', 1)">+</button>
+          </div>
+        </div>
+        <div class="row">
+          <button id="toggleOuijaBtn" class="success" style="flex:1;">Desbloquear Ouija</button>
+          <button class="danger" onclick="adj('reset', 0)">Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Manipular respuesta (Cinemática)</h2>
+        <div class="row">
+          <input id="answerInput" placeholder="Ej: NICHOLAS" />
+          <button id="sendAnswerBtn" class="purple">Deletrear</button>
+        </div>
+        <div class="row">
+          <button onclick="quick('SI')">SI</button>
+          <button onclick="quick('NO')">NO</button>
+          <button onclick="quick('ADIOS')" class="danger">ADIOS</button>
+        </div>
+        <p class="small">Al enviar una respuesta, se abrirá una cinemática obligatoria en la pantalla de todos los jugadores.</p>
+      </div>
+
+      <div class="card">
+        <h2>Preguntas y Sugerencias</h2>
+        <div class="small" style="margin-bottom:6px;">Turno actual: <strong id="hTurnName">Libre (cualquiera)</strong></div>
+        <div id="questionsBox" class="log-box" style="margin-bottom:10px;"></div>
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <span class="small">Sugerencias pendientes:</span>
+          <button class="danger" style="padding:4px 8px; font-size:0.76rem;" onclick="clearSuggestions()">Limpiar</button>
+        </div>
+        <div id="suggestionsBox" class="log-box" style="max-height:140px;"></div>
+      </div>
+
+      <div class="card full-span">
+        <h2>Escena de Novela Visual (en vivo)</h2>
+        <div class="row">
+          <select id="vnCharSelect" style="max-width:220px;"></select>
+          <input id="vnSpeakerInput" placeholder="Nombre en pantalla (opcional)" style="max-width:260px;" />
+          <button class="amber" onclick="vnShowBg()">Solo fondo</button>
+          <button class="danger" onclick="vnHide()">Cerrar escena</button>
+        </div>
+        <div class="small" style="margin-bottom:6px;">Expresión (clic = cambio instantáneo en pantalla):</div>
+        <div id="vnExprButtons" class="row"></div>
+        <div class="row" style="margin-top:8px;">
+          <textarea id="vnTextInput" rows="2" placeholder="Escribe lo que dice el personaje..."></textarea>
+          <button class="purple" id="vnSendBtn" style="align-self:stretch;">Mostrar / Decir</button>
+        </div>
+        <div id="vnLiveStatus" class="small" style="margin-top:4px; color:#f3d289;">Escena cerrada.</div>
+      </div>
+
+      <div class="card full-span">
+        <h2>Tabla de Respuestas del Más Allá (1d20) — Clic para lanzar cinemática</h2>
+        <div id="ouijaTableGrid" class="table-grid"></div>
+      </div>
+
+      <div class="card full-span">
+        <div class="row" style="justify-content:space-between;">
+          <h2 style="margin:0;">Objetos y textos en la cabaña (con tirada de Investigación)</h2>
+          <div class="row" style="margin:0;">
+            <button class="success" onclick="setAll(true)">Revelar todos</button>
+            <button class="danger" onclick="setAll(false)">Ocultar todos</button>
+          </div>
+        </div>
+
+        <div id="checkStatusBox" class="status-banner" style="display:none; margin-top:10px;"></div>
+        <div id="lastResultBox" class="status-banner" style="display:none; margin-top:10px;"></div>
+
+        <div id="cluesList" class="clues-grid" style="margin-top:10px;"></div>
+
+        <hr style="border-color:#2c3345; margin:16px 0;">
+        <h2>Agregar pista extra</h2>
+        <div class="row">
+          <input id="newTitle" placeholder="Título del objeto..." />
+          <input id="newLocation" placeholder="Ubicación..." />
+        </div>
+        <div class="row">
+          <textarea id="newDesc" rows="2" placeholder="Descripción..."></textarea>
+        </div>
+        <div class="row">
+          <input id="newQuestions" placeholder="Preguntas sugeridas separadas por |" />
+          <button id="addClueBtn" class="purple">Agregar pista</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let currentUnlocked = false;
+    let tableRendered = false;
+    let latestPlayers = [];
+    let vnCatalog = null;
+    let vnSelectedChar = 'lilia';
+    let vnSelectedExpr = 'estatua';
+
+    const hostAuthGate = document.getElementById('hostAuthGate');
+    const hostPanel = document.getElementById('hostPanel');
+    const hostPassInput = document.getElementById('hostPassInput');
+    const hostPassBtn = document.getElementById('hostPassBtn');
+    const hostPassError = document.getElementById('hostPassError');
+
+    function attemptHostRegister(password) {
+      socket.emit('registerHost', password, (res) => {
+        if (!res || !res.ok) {
+          sessionStorage.removeItem('ouija_host_pass');
+          hostAuthGate.style.display = 'block';
+          hostPanel.style.display = 'none';
+          hostPassError.textContent = (res && res.error) || 'Contraseña incorrecta.';
+          return;
+        }
+        sessionStorage.setItem('ouija_host_pass', password);
+        hostAuthGate.style.display = 'none';
+        hostPanel.style.display = 'block';
+      });
+    }
+
+    const savedPass = sessionStorage.getItem('ouija_host_pass');
+    if (savedPass) {
+      attemptHostRegister(savedPass);
+    }
+
+    hostPassBtn.addEventListener('click', () => attemptHostRegister(hostPassInput.value));
+    hostPassInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') attemptHostRegister(hostPassInput.value);
+    });
+
+    socket.on('hostFullState', (state) => {
+      currentUnlocked = state.ouijaUnlocked;
+      latestPlayers = state.players;
+
+      const toggleBtn = document.getElementById('toggleOuijaBtn');
+      toggleBtn.textContent = currentUnlocked ? 'Bloquear Ouija' : 'Desbloquear Ouija';
+      toggleBtn.className = currentUnlocked ? 'danger' : 'success';
+
+      document.getElementById('pCount').textContent = state.players.length;
+      document.getElementById('hSuccess').textContent = `${state.successes} / ${state.maxSuccesses}`;
+      document.getElementById('hRounds').textContent = `${state.roundsUsed} / ${state.maxRounds}`;
+      document.getElementById('hTurnName').textContent = state.activeTurnPlayerName || 'Libre (cualquiera)';
+
+      const playersList = document.getElementById('playersList');
+      playersList.innerHTML = state.players.length
+        ? state.players.map(p => {
+            const isTurn = state.activeTurnPlayerId === p.id;
+            return `
+              <div class="item ${isTurn ? 'active-turn' : ''}">
+                <span>${escapeHtml(p.name)}${isTurn ? '<span class="tag">TURNO</span>' : ''}</span>
+                <div class="row" style="margin:0;">
+                  <button class="${isTurn ? 'amber' : 'purple'}" onclick="setTurn('${p.id}')">${isTurn ? 'En turno' : 'Dar turno'}</button>
+                  <button class="danger" onclick="kick('${p.id}')">Expulsar</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<p class="small">Sin jugadores conectados.</p>';
+
+      const checkBox = document.getElementById('checkStatusBox');
+      if (state.pendingCheck) {
+        checkBox.style.display = 'flex';
+        checkBox.style.borderColor = '#d4a64a';
+        checkBox.innerHTML = `
+          <span>Esperando tirada de <strong>${escapeHtml(state.pendingCheck.playerName)}</strong> para <strong>${escapeHtml(state.pendingCheck.clueTitle)}</strong> (CD ${state.pendingCheck.dc})...</span>
+          <button class="danger" onclick="cancelCheck()">Cancelar</button>
+        `;
+      } else {
+        checkBox.style.display = 'none';
+      }
+
+      const lastBox = document.getElementById('lastResultBox');
+      if (state.lastCheckResult) {
+        const r = state.lastCheckResult;
+        lastBox.style.display = 'flex';
+        lastBox.style.borderColor = r.passed ? '#2f8a5e' : '#9e424b';
+        lastBox.innerHTML = `
+          <span>[${r.time}] Última tirada: <strong>${escapeHtml(r.playerName)}</strong> sacó <strong>${r.roll}</strong> vs CD <strong>${r.dc}</strong> en <em>${escapeHtml(r.clueTitle)}</em> — ${r.passed ? '<strong style="color:#9effb8;">ÉXITO</strong>' : '<strong style="color:#ff9aa2;">FALLO</strong>'}</span>
+        `;
+      } else {
+        lastBox.style.display = 'none';
+      }
+
+      if (!tableRendered && state.ouijaTable) {
+        tableRendered = true;
+        document.getElementById('ouijaTableGrid').innerHTML = state.ouijaTable.map(entry => `
+          <div class="table-btn-card">
+            <div>
+              <strong>${entry.d20}. ${escapeHtml(entry.word)}</strong>
+              <div class="small" style="margin-top:3px;">${escapeHtml(entry.effect)}</div>
+            </div>
+            <button class="purple" onclick="sendPreset('${entry.word}')">Deletrear</button>
+          </div>
+        `).join('');
+      }
+
+      const playerOptions = state.players.length
+        ? state.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
+        : '<option value="">Sin jugadores</option>';
+
+      const cluesList = document.getElementById('cluesList');
+      cluesList.innerHTML = state.clues.map(c => {
+        const statusLabel = c.revealed
+          ? (c.shared ? 'Pública' : 'Solo quien la encontró')
+          : 'Oculta';
+        const cardClass = c.revealed ? (c.shared ? 'revealed' : 'private') : '';
+        const finderInfo = c.foundBy
+          ? `<div class="small" style="color:#f3d289;">Encontrada por: ${escapeHtml(c.foundBy)} (${statusLabel})</div>`
+          : '';
+        const hiddenControls = c.hiddenMechanic
+          ? `<div class="row" style="margin:0;">
+               <button class="amber" onclick="requestRoll(${c.id}, true)">Pedir CD 18</button>
+               <button class="${c.hiddenMechanic.revealed ? 'danger' : 'amber'}" onclick="toggleHidden(${c.id})">
+                 ${c.hiddenMechanic.revealed ? 'Ocultar CD 18' : 'Revelar CD 18'}
+               </button>
+             </div>`
+          : '';
+
+        return `
+          <div class="clue-host-card ${cardClass}">
+            <div>
+              <strong>${escapeHtml(c.title)}</strong>
+              <div class="small">${escapeHtml(c.location)}</div>
+              ${finderInfo}
+            </div>
+            <div class="row" style="margin:0;">
+              <select id="player-${c.id}" style="flex:1;">${playerOptions}</select>
+              <input id="dc-${c.id}" class="dc-input" type="number" value="12" min="1" max="35" title="CD a superar" />
+            </div>
+            <div class="row" style="margin:0;">
+              <button class="purple" onclick="requestRoll(${c.id}, false)">Pedir tirada</button>
+              <button class="${c.revealed ? 'danger' : 'success'}" onclick="toggleClue(${c.id})">
+                ${c.revealed ? 'Ocultar' : 'Revelar'}
+              </button>
+            </div>
+            ${hiddenControls}
+          </div>
+        `;
+      }).join('');
+
+      const qBox = document.getElementById('questionsBox');
+      qBox.innerHTML = state.questionsLog.slice().reverse()
+        .map(q => {
+          const via = q.suggestedBy ? ` <em>(sugerida por ${escapeHtml(q.suggestedBy)})</em>` : '';
+          return `<div style="margin-bottom:6px;"><strong>[${q.time}] ${escapeHtml(q.playerName)}${via}:</strong> ${escapeHtml(q.text)}</div>`;
+        })
+        .join('') || '<span class="small">Todavía no hay preguntas...</span>';
+
+      const sBox = document.getElementById('suggestionsBox');
+      sBox.innerHTML = (state.questionSuggestions || []).slice().reverse()
+        .map(s => `<div style="margin-bottom:6px;"><strong>${escapeHtml(s.playerName)}:</strong> ${escapeHtml(s.text)}</div>`)
+        .join('') || '<span class="small">Sin sugerencias.</span>';
+    });
+
+    socket.on('vnCatalog', (catalog) => {
+      vnCatalog = catalog;
+      const sel = document.getElementById('vnCharSelect');
+      sel.innerHTML = Object.entries(catalog.characters)
+        .map(([key, c]) => `<option value="${key}">${escapeHtml(c.displayName)}</option>`)
+        .join('');
+      if (!catalog.characters[vnSelectedChar]) {
+        vnSelectedChar = Object.keys(catalog.characters)[0];
+      }
+      sel.value = vnSelectedChar;
+      const char = catalog.characters[vnSelectedChar];
+      if (!char.expressions.some(e => e.id === vnSelectedExpr)) {
+        vnSelectedExpr = char.expressions[0].id;
+      }
+      document.getElementById('vnSpeakerInput').value = char.displayName;
+      renderVnExprButtons();
+    });
+
+    document.getElementById('vnCharSelect').addEventListener('change', (e) => {
+      vnSelectedChar = e.target.value;
+      const char = vnCatalog.characters[vnSelectedChar];
+      vnSelectedExpr = char.expressions[0].id;
+      document.getElementById('vnSpeakerInput').value = char.displayName;
+      renderVnExprButtons();
+    });
+
+    function renderVnExprButtons() {
+      if (!vnCatalog) return;
+      const char = vnCatalog.characters[vnSelectedChar];
+      const box = document.getElementById('vnExprButtons');
+      box.innerHTML = char.expressions.map(e => `
+        <button type="button" class="${e.id === vnSelectedExpr ? 'success' : ''}" onclick="pickVnExpr('${e.id}')">
+          ${escapeHtml(e.label)}
+        </button>
+      `).join('');
+    }
+
+    window.pickVnExpr = (exprId) => {
+      vnSelectedExpr = exprId;
+      renderVnExprButtons();
+      sendVnUpdate();
+    };
+
+    document.getElementById('vnSendBtn').addEventListener('click', sendVnUpdate);
+    document.getElementById('vnTextInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendVnUpdate();
+      }
+    });
+
+    function sendVnUpdate() {
+      if (!vnCatalog) return;
+      const speaker = document.getElementById('vnSpeakerInput').value;
+      const text = document.getElementById('vnTextInput').value;
+      socket.emit('vnUpdate', {
+        characterKey: vnSelectedChar,
+        expressionId: vnSelectedExpr,
+        speaker,
+        text
+      });
+    }
+
+    window.vnShowBg = () => socket.emit('vnShowBg');
+    window.vnHide = () => socket.emit('vnHide');
+
+    socket.on('vnState', (st) => {
+      const el = document.getElementById('vnLiveStatus');
+      if (!st.active) {
+        el.textContent = 'Escena cerrada.';
+      } else if (st.mode === 'bg') {
+        el.textContent = 'Mostrando solo el fondo de la cabaña.';
+      } else {
+        el.textContent = `En vivo: ${st.speaker || st.characterKey} [${st.expressionId}] — "${st.text}"`;
+      }
+    });
+
+    document.getElementById('toggleOuijaBtn').addEventListener('click', () => {
+      socket.emit('toggleOuija', !currentUnlocked);
+    });
+
+    document.getElementById('addClueBtn').addEventListener('click', () => {
+      const title = document.getElementById('newTitle');
+      const location = document.getElementById('newLocation');
+      const desc = document.getElementById('newDesc');
+      const qs = document.getElementById('newQuestions');
+      if (!title.value.trim() || !desc.value.trim()) return;
+      socket.emit('addClue', {
+        title: title.value,
+        location: location.value,
+        description: desc.value,
+        suggestedQuestions: qs.value
+      });
+      title.value = ''; location.value = ''; desc.value = ''; qs.value = '';
+    });
+
+    document.getElementById('sendAnswerBtn').addEventListener('click', sendAnswer);
+    document.getElementById('answerInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendAnswer();
+    });
+
+    function sendAnswer() {
+      const inp = document.getElementById('answerInput');
+      if (!inp.value.trim()) return;
+      socket.emit('spellAnswer', inp.value.trim());
+      inp.value = '';
+    }
+
+    function getSelectedPlayer(clueId) {
+      const sel = document.getElementById(`player-${clueId}`);
+      if (!sel || !sel.value) return null;
+      const found = latestPlayers.find(p => p.id === sel.value);
+      return found || null;
+    }
+
+    window.setTurn = (playerId) => socket.emit('setTurnPlayer', playerId || null);
+    window.clearSuggestions = () => socket.emit('clearSuggestions');
+    window.requestRoll = (clueId, isHiddenMechanic) => {
+      const player = getSelectedPlayer(clueId);
+      if (!player) {
+        alert('Primero conecta y selecciona un jugador.');
+        return;
+      }
+      const dcInput = document.getElementById(`dc-${clueId}`);
+      const dc = isHiddenMechanic ? 18 : Number(dcInput ? dcInput.value : 12);
+      socket.emit('startClueCheck', { clueId, isHiddenMechanic, playerId: player.id, dc });
+    };
+
+    window.cancelCheck = () => socket.emit('cancelClueCheck');
+    window.sendPreset = (word) => socket.emit('spellAnswer', word);
+    window.quick = (token) => socket.emit('quickAnswer', token);
+    window.adj = (type, delta) => socket.emit('adjustCounter', { type, delta });
+    window.toggleClue = (id) => {
+      const player = getSelectedPlayer(id);
+      socket.emit('toggleClue', { clueId: id, foundBy: player ? player.name : '' });
+    };
+    window.toggleHidden = (id) => {
+      const player = getSelectedPlayer(id);
+      socket.emit('toggleHiddenMechanic', { clueId: id, foundBy: player ? player.name : '' });
+    };
+    window.setAll = (val) => socket.emit('setAllClues', val);
+    window.kick = (id) => socket.emit('kickPlayer', id);
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
